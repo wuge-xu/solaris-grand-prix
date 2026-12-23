@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOLARIS GRAND PRIX — Original Kart Racer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <canvas id="race-canvas" width="1280" height="720" aria-label="Solaris Grand Prix Race Viewport"></canvas>
+
+    <!-- In-Race HUD -->
+    <div id="hud-layer" class="hud-layer hidden" aria-live="polite">
+      <div class="hud-top-left">
+        <div class="pos-card">
+          <div class="pos-rank" id="hud-pos">1<span class="pos-ord">ST</span></div>
+          <div class="pos-sub">OF 6</div>
+        </div>
+        <div class="lap-card">
+          <div class="card-label">LAP</div>
+          <div class="lap-value" id="hud-lap">1 / 3</div>
+          <div class="time-value" id="hud-time">00:00.00</div>
+        </div>
+        <div id="item-box" class="item-box" title="Click or press E to use item">
+          <div class="item-label">ITEM</div>
+          <div id="item-icon" class="item-icon empty">—</div>
+          <div id="item-name" class="item-name">READY</div>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div id="race-banner" class="race-banner hidden"></div>
+        <div id="incoming-alert" class="incoming-alert hidden">⚠ INCOMING!</div>
+        <div id="wrong-way-alert" class="wrong-way-alert hidden">↺ WRONG WAY</div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-actions">
+          <button id="btn-mouse-steer" class="hud-btn" type="button" title="Toggle Mouse Steering (C)">Mouse: OFF</button>
+          <button id="btn-mute" class="hud-btn" type="button" title="Mute / Unmute Audio (M)">🔊</button>
+          <button id="btn-pause" class="hud-btn" type="button" title="Pause (P / Esc)">⏸</button>
+        </div>
+        <div class="minimap-card">
+          <div class="minimap-title" id="hud-track-name">AURELIA COAST</div>
+          <canvas id="minimap-canvas" width="168" height="140"></canvas>
+        </div>
+      </div>
+
+      <div class="hud-bottom-left">
+        <div id="shortcut-toast" class="toast-pill hidden">⚡ SHORTCUT!</div>
+        <div id="drift-toast" class="toast-pill hidden">DRIFT TURBO!</div>
+        <div class="controls-hint">
+          <span><b>W/↑</b> Gas</span>
+          <span><b>A/D</b> Steer</span>
+          <span><b>Shift/Space</b> Drift</span>
+          <span><b>E / Click</b> Item</span>
+          <span><b>R</b> Restart</span>
+        </div>
+      </div>
+
+      <div class="hud-bottom-right">
+        <div class="speed-cluster">
+          <div class="speed-readout">
+            <span id="hud-speed">0</span>
+            <span class="speed-unit">KM/H</span>
+          </div>
+          <div class="meter-row">
+            <span class="meter-tag">DRIFT</span>
+            <div class="meter-track"><div id="drift-fill" class="meter-fill drift-fill"></div></div>
+          </div>
+          <div class="meter-row">
+            <span class="meter-tag">BOOST</span>
+            <div class="meter-track"><div id="boost-fill" class="meter-fill boost-fill"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Countdown Overlay -->
+    <div id="countdown-overlay" class="countdown-overlay hidden">
+      <div id="countdown-lights" class="countdown-lights">
+        <span class="light-bulb" id="light-1"></span>
+        <span class="light-bulb" id="light-2"></span>
+        <span class="light-bulb" id="light-3"></span>
+      </div>
+      <div id="countdown-text" class="countdown-text">3</div>
+    </div>
+
+    <!-- Title / Garage Overlay -->
+    <div id="title-overlay" class="modal-overlay">
+      <div class="title-card">
+        <div class="brand-kicker">SUNLIT COASTAL KART CHAMPIONSHIP</div>
+        <h1 class="game-title">SOLARIS <span>GRAND PRIX</span></h1>
+        <p class="game-tagline">Drift wide, hit hidden shortcuts, sling comeback tech, and cross the harbor gantry first.</p>
+
+        <div class="selector-grid">
+          <div class="selector-panel">
+            <div class="panel-heading">SELECT CIRCUIT</div>
+            <div id="track-picker" class="picker-list"></div>
+          </div>
+          <div class="selector-panel">
+            <div class="panel-heading">SELECT RACER</div>
+            <div id="racer-picker" class="picker-grid"></div>
+          </div>
+        </div>
+
+        <div class="title-footer">
+          <div class="title-controls-note">
+            Keyboard: <b>WASD / Arrows</b> drive · <b>Shift / Space</b> drift &amp; mini-turbo · <b>E / Left-Click</b> item · Mouse-steer toggleable in-race
+          </div>
+          <button id="btn-start-race" class="primary-btn" type="button">START GRAND PRIX ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="modal-overlay hidden">
+      <div class="compact-card">
+        <h2>RACE PAUSED</h2>
+        <p class="muted-copy">Adjust controls or restart from the starting grid.</p>
+        <div class="btn-row">
+          <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
+          <button id="btn-pause-restart" class="secondary-btn" type="button">RESTART RACE</button>
+          <button id="btn-pause-menu" class="secondary-btn" type="button">CIRCUIT SELECT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finish / Podium Overlay -->
+    <div id="finish-overlay" class="modal-overlay hidden">
+      <div class="finish-card">
+        <div class="finish-badge" id="finish-badge">1ST PLACE VICTORY</div>
+        <h2 class="finish-headline" id="finish-headline">CHECKERED FLAG!</h2>
+        <div class="finish-stats">
+          <div class="stat-box"><span>TOTAL TIME</span><strong id="finish-total-time">01:24.50</strong></div>
+          <div class="stat-box"><span>BEST LAP</span><strong id="finish-best-lap">00:27.10</strong></div>
+          <div class="stat-box"><span>CIRCUIT</span><strong id="finish-track-name">AURELIA COAST</strong></div>
+        </div>
+        <table class="results-table" aria-label="Final Standings">
+          <thead>
+            <tr>
+              <th>POS</th>
+              <th>RACER</th>
+              <th>KART</th>
+              <th>TIME</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+        <div class="btn-row">
+          <button id="btn-replay" class="primary-btn" type="button">RACE AGAIN ↻</button>
+          <button id="btn-next-track" class="secondary-btn" type="button">NEXT CIRCUIT ▶</button>
+          <button id="btn-finish-menu" class="secondary-btn" type="button">GARAGE MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="src/config.js"></script>
+  <script defer src="src/tracks.js"></script>
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/input.js"></script>
+  <script defer src="src/items.js"></script>
+  <script defer src="src/physics.js"></script>
+  <script defer src="src/ai.js"></script>
+  <script defer src="src/renderer.js"></script>
+  <script defer src="src/hud.js"></script>
+  <script defer src="src/main.js"></script>
+</body>
+</html>
